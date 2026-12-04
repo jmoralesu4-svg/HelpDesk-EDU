@@ -25,14 +25,6 @@ class ValidationError(DomainError):
         super().__init__(message, **properties)
 
 
-class ConflictError(ValidationError):
-    """22/10/2026 - Agregue este error de dominio para que la API no muestre el
-    IntegrityError de PostgreSQL: se lanza cuando la base rechaza un dato que
-    choca con una fila existente (por ejemplo un email repetido)."""
-
-    code = "conflict"
-
-
 class NotFoundError(DomainError):
     """Raised when a required entity does not exist."""
 
@@ -70,12 +62,6 @@ class UserNotFoundError(NotFoundError):
             f"User {user_id} was not found",
             user_id=user_id,
         )
-
-
-class AuthenticationError(DomainError):
-    """Raised when the caller is not identified (or the identity is unknown)."""
-
-    code = "unauthenticated"
 
 
 class PermissionDeniedError(DomainError):

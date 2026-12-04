@@ -7,7 +7,7 @@ from app.domain.errors import (
 )
 from app.domain.workflow import assert_transition, can_transition
 from app.models.enums import Role, TicketStatus
-from app.repositories.base import TicketPage, TicketRepository, UserRepository
+from app.repositories.base import TicketRepository, UserRepository
 from app.repositories.memory import InMemoryTicketRepository
 from app.services.notifications import NullNotifier, RecordingNotifier
 from app.services.tickets import TicketService
@@ -105,13 +105,8 @@ class AlternateTicketRepository(TicketRepository):
         self._next_id = 1
 
     def add(self, ticket):
-        ticket.id = self._next_id
-        self._next_id += 1
         self._tickets[ticket.id] = ticket
-        return ticket
-
-    def update(self, ticket):
-        self._tickets[ticket.id] = ticket
+        self._next_id = max(self._next_id, ticket.id + 1)
         return ticket
 
     def by_id(self, ticket_id):
@@ -128,25 +123,10 @@ class AlternateTicketRepository(TicketRepository):
             tickets = [ticket for ticket in tickets if ticket.requester_id == requester_id]
         return list(tickets)
 
-    # 22/10/2026 - NUEVO (semana 13): el contrato crecio, el doble tambien.
-    def by_category(self, category):
-        return [t for t in self._tickets.values() if t.category == category]
-
-    def count_by_status(self):
-        counts = {}
-        for t in self._tickets.values():
-            counts[t.status.value] = counts.get(t.status.value, 0) + 1
-        return counts
-
-    def commit(self):
-        pass
-
-    def rollback(self):
-        pass
-
-    def search(self, query):
-        # Este doble no filtra ni pagina: solo cumple el contrato (semana 14).
-        return TicketPage(items=self.list(), total=len(self._tickets))
+    def next_id(self):
+        ticket_id = self._next_id
+        self._next_id += 1
+        return ticket_id
 
 
 def test_ticket_service_accepts_alternate_repository_implementation(users):
